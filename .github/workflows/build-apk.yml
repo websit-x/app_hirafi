@@ -36,6 +36,22 @@ jobs:
       - name: Sync Capacitor and plugins
         run: npx cap sync android
 
+      - name: Grant file permissions in AndroidManifest.xml
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          xml = p.read_text(encoding="utf-8")
+          perms = [
+              '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+              '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+          ]
+          for perm in perms:
+              if perm not in xml:
+                  xml = xml.replace("<application", perm + "\n    <application", 1)
+          p.write_text(xml, encoding="utf-8")
+          EOF
+
       - name: Make gradlew executable
         run: chmod +x android/gradlew
 
