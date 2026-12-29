@@ -377,7 +377,21 @@
         showToast(isAr ? "تم نسخ الفاتورة" : "Copié");
     }
 
+    async function ensureStoragePermission() {
+        const fs = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+        if (!fs || typeof fs.checkPermissions !== "function") return;
+        try {
+            const status = await fs.checkPermissions();
+            if (status.publicStorage !== "granted") {
+                await fs.requestPermissions();
+            }
+        } catch (e) {
+            console.warn("Permission request skipped:", e);
+        }
+    }
+
     (async function init() {
+        await ensureStoragePermission();
         state = await NativeStorage.load();
         renderAccount();
         renderHome();
