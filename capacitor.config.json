@@ -1,0 +1,6 @@
+{
+  "appId": "com.youcef.electricitepro",
+  "appName": "Électricité Pro",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
