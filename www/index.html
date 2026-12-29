@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Électricité Pro</title>
+    <meta name="theme-color" content="#12070a">
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+            margin: 0; padding: 0; color: #f5f5f7; min-height: 100vh;
+            background:
+                radial-gradient(circle at 15% 15%, rgba(220, 38, 38, 0.28), transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(153, 27, 27, 0.25), transparent 45%),
+                linear-gradient(145deg, #0b0b0f 0%, #160a0e 55%, #0d0d12 100%);
+            background-attachment: fixed;
+        }
+        .hidden { display: none !important; }
+        .topbar {
+            background: rgba(20, 12, 16, 0.88); backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255,255,255,0.12); padding: 10px 12px;
+            display: flex; justify-content: space-between; align-items: center; gap: 6px;
+            position: sticky; top: 0; z-index: 100; flex-wrap: wrap;
+        }
+        .topbar-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .btn-pill {
+            background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.18);
+            padding: 7px 12px; border-radius: 50px; font-weight: bold; font-size: 12px; cursor: pointer;
+        }
+        .btn-red { background: linear-gradient(135deg, #ef4444, #b91c1c); border-color: rgba(255,255,255,0.22); }
+        .btn-green { background: linear-gradient(135deg, #22c55e, #15803d); border: none; }
+        .container { padding: 14px; padding-bottom: 95px; max-width: 760px; margin: auto; }
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+        .stat-box {
+            background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 14px; padding: 10px; text-align: center;
+        }
+        .stat-box small { color: #cbd5e1; display: block; font-size: 11px; }
+        .stat-box strong { color: #fca5a5; font-size: 15px; }
+        .card {
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+            padding: 15px; border-radius: 18px; margin-bottom: 14px;
+        }
+        .card h3 { margin: 0 0 12px; font-size: 15px; color: #fca5a5; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; }
+        label { display: block; font-size: 12px; color: #e2e8f0; margin-bottom: 5px; }
+        input {
+            width: 100%; padding: 11px 12px; margin-bottom: 10px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.16); background: rgba(0,0,0,0.35); color: #fff; font-size: 14px;
+        }
+        .row-add { display: flex; gap: 8px; align-items: center; }
+        .row-add input { margin-bottom: 0; }
+        .project-card {
+            background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+            border-right: 5px solid #ef4444; border-radius: 16px; padding: 14px; margin-bottom: 12px;
+            display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;
+        }
+        .fab {
+            position: fixed; bottom: 20px; left: 20px; width: 58px; height: 58px; border-radius: 50%;
+            background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; font-size: 30px; border: none;
+            box-shadow: 0 8px 24px rgba(220,38,38,0.45); cursor: pointer; z-index: 90;
+        }
+        .invoice-paper { background: #fff; color: #111827; border-radius: 14px; padding: 18px; font-size: 14px; line-height: 1.6; }
+        .invoice-paper table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+        .invoice-paper th, .invoice-paper td { border: 1px solid #d1d5db; padding: 8px; text-align: start; }
+        .toast {
+            position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%);
+            background: rgba(20, 184, 166, 0.95); color: #052e2b; font-weight: bold;
+            padding: 9px 18px; border-radius: 50px; z-index: 300; font-size: 13px;
+        }
+        @media print {
+            body { background: #fff !important; color: #000 !important; }
+            .topbar, .fab, .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body dir="rtl">
+
+<div class="topbar">
+    <div class="topbar-group">
+        <button class="btn-pill hidden" id="backBtn" onclick="goBack()">⬅️ رجوع</button>
+        <div>
+            <strong>⚡ Électricité Pro</strong>
+            <div id="storageBadge" style="font-size:11px; color:#4ade80;">📱 ذاكرة الهاتف</div>
+        </div>
+    </div>
+    <div class="topbar-group no-print">
+        <button class="btn-pill btn-green" onclick="manualSave()">💾 حفظ</button>
+        <button class="btn-pill" onclick="exportBackupFile()">📤 تصدير</button>
+        <button class="btn-pill" onclick="document.getElementById('importFileInput').click()">📥 استيراد</button>
+        <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="importBackupFile(event)">
+        <button class="btn-pill btn-red" onclick="toggleLang()">AR / FR</button>
+    </div>
+</div>
+
+<div id="homeView" class="container">
+    <div class="stats-grid">
+        <div class="stat-box"><small>المشاريع</small><strong id="statProjects">0</strong></div>
+        <div class="stat-box"><small>باقي من المقاولين</small><strong id="statReceivable">0</strong></div>
+        <div class="stat-box"><small>مستحق للعمال</small><strong id="statPayable">0</strong></div>
+    </div>
+
+    <div class="card">
+        <h3>✉️ ربط الإيميل (للنقل لهاتف جديد)</h3>
+        <div id="accountStatus" style="font-size:13px; color:#cbd5e1; margin-bottom:8px;">غير مرتبط بحساب</div>
+        <div class="row-add">
+            <input type="email" id="accountEmail" placeholder="example@gmail.com">
+            <button class="btn-pill btn-red" onclick="linkEmailAccount()">ربط</button>
+        </div>
+    </div>
+
+    <div id="projectsList"></div>
+    <button class="fab no-print" onclick="createProject()">+</button>
+</div>
+
+<div id="projectView" class="container hidden">
+    <div class="card">
+        <h3>معلومات المشروع</h3>
+        <label>اسم البروجي</label><input id="pName" oninput="syncProject()">
+        <label>المقاول</label><input id="pContractor" oninput="syncProject()">
+        <label>الثمن الإجمالي</label><input type="number" id="pTotal" oninput="syncProject(); renderProjectCalc();">
+        <div class="row-add no-print">
+            <button class="btn-pill btn-red" style="flex:1; padding:11px;" onclick="openInvoice()">🧾 فاتورة (PDF / طباعة)</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>دفعات المقاول</h3>
+        <div class="row-add no-print">
+            <input type="number" id="expAmt" placeholder="المبلغ">
+            <input type="date" id="expDate">
+            <button class="btn-pill btn-green" onclick="addExp()">+</button>
+        </div>
+        <div id="expList" style="margin-top:10px;"></div>
+        <div style="margin-top:10px; font-weight:bold; color:#fca5a5;">المتبقي: <span id="pRem">0</span></div>
+    </div>
+
+    <div class="card">
+        <h3>العمال</h3>
+        <div id="workersList"></div>
+        <button class="btn-pill btn-red no-print" style="width:100%; padding:12px; margin-top:8px;" onclick="addWorker()">+ إضافة عامل</button>
+    </div>
+</div>
+
+<div id="invoiceModal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:250; overflow:auto; padding:16px;">
+    <div style="max-width:700px; margin:auto;">
+        <div class="topbar-group no-print" style="margin-bottom:10px; justify-content:flex-end;">
+            <button class="btn-pill btn-green" onclick="window.print()">🖨️ طباعة / PDF</button>
+            <button class="btn-pill" onclick="copyInvoiceText()">📋 نسخ</button>
+            <button class="btn-pill btn-red" onclick="document.getElementById('invoiceModal').classList.add('hidden')">✖ إغلاق</button>
+        </div>
+        <div id="invoiceContent" class="invoice-paper"></div>
+    </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+    const DB_KEY = "elec_pro_local_v1";
+    const EMAIL_KEY = "elec_pro_linked_email";
+    const FILE_PATH = "ElectricitePro/data.json";
+    let isAr = true;
+    let state = { projects: [] };
+    let currentProjId = null;
+
+    const NativeStorage = {
+        async save(data) {
+            const raw = JSON.stringify(data, null, 2);
+            try { localStorage.setItem(DB_KEY, JSON.stringify(data)); } catch (_) {}
+            const fs = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+            if (fs) {
+                const { Directory, Encoding } = window.Capacitor.Plugins;
+                try {
+                    await fs.writeFile({
+                        path: FILE_PATH,
+                        data: raw,
+                        directory: Directory.Documents,
+                        encoding: Encoding.UTF8,
+                        recursive: true
+                    });
+                    document.getElementById("storageBadge").innerText = "📱 Documents/ElectricitePro";
+                } catch (_) {
+                    await fs.writeFile({
+                        path: "electricity_data.json",
+                        data: raw,
+                        directory: Directory.Data,
+                        encoding: Encoding.UTF8
+                    });
+                    document.getElementById("storageBadge").innerText = "📱 ذاكرة التطبيق (Data)";
+                }
+            } else {
+                document.getElementById("storageBadge").innerText = "💾 تخزين محلي مؤقت";
+            }
+        },
+        async load() {
+            const fs = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+            if (fs) {
+                const { Directory, Encoding } = window.Capacitor.Plugins;
+                for (const cfg of [
+                    { path: FILE_PATH, directory: Directory.Documents },
+                    { path: "electricity_data.json", directory: Directory.Data }
+                ]) {
+                    try {
+                        const res = await fs.readFile({ ...cfg, encoding: Encoding.UTF8 });
+                        return JSON.parse(res.data);
+                    } catch (_) {}
+                }
+            }
+            try { return JSON.parse(localStorage.getItem(DB_KEY) || '{"projects":[]}'); } catch { return { projects: [] }; }
+        }
+    };
+
+    function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.innerText = msg; t.classList.remove("hidden");
+        clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.add("hidden"), 2000);
+    }
+
+    async function manualSave() {
+        syncProject();
+        await NativeStorage.save(state);
+        showToast(isAr ? "تم الحفظ في ذاكرة الهاتف" : "Enregistré sur le téléphone");
+    }
+
+    function exportBackupFile() {
+        const payload = { linkedEmail: localStorage.getItem(EMAIL_KEY) || "", exportedAt: new Date().toISOString(), state };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `electricite-backup-${Date.now()}.json`;
+        a.click();
+        showToast(isAr ? "تم تصدير النسخة" : "Exporté");
+    }
+
+    async function importBackupFile(e) {
+        const file = e.target.files[0]; if (!file) return;
+        const parsed = JSON.parse(await file.text());
+        if (parsed && parsed.state && Array.isArray(parsed.state.projects)) {
+            state = parsed.state;
+            if (parsed.linkedEmail) localStorage.setItem(EMAIL_KEY, parsed.linkedEmail);
+            await NativeStorage.save(state);
+            renderAccount(); renderHome();
+            showToast(isAr ? "تم الاستيراد بنجاح" : "Importé");
+        }
+    }
+
+    function linkEmailAccount() {
+        const email = document.getElementById("accountEmail").value.trim();
+        if (!email.includes("@")) return;
+        localStorage.setItem(EMAIL_KEY, email);
+        renderAccount();
+        showToast(isAr ? "تم ربط الإيميل" : "E-mail lié");
+    }
+
+    function renderAccount() {
+        const email = localStorage.getItem(EMAIL_KEY);
+        document.getElementById("accountStatus").innerText = email
+            ? (isAr ? `مرتبط بـ: ${email} (صدّر ملف JSON لنقله لهاتف جديد)` : `Lié à : ${email}`)
+            : (isAr ? "غير مرتبط — البيانات محفوظة على الهاتف" : "Non lié");
+    }
+
+    function toggleLang() { isAr = !isAr; document.body.dir = isAr ? "rtl" : "ltr"; renderHome(); }
+
+    function renderHome() {
+        document.getElementById("homeView").classList.remove("hidden");
+        document.getElementById("projectView").classList.add("hidden");
+        document.getElementById("backBtn").classList.add("hidden");
+        currentProjId = null;
+
+        let rec = 0, pay = 0;
+        const list = document.getElementById("projectsList");
+        list.innerHTML = "";
+        state.projects.forEach(p => {
+            const total = Number(p.totalPrice) || 0;
+            const paidExp = (p.payments || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+            rec += Math.max(0, total - paidExp);
+            (p.workers || []).forEach(w => {
+                const wt = (w.tasks || []).reduce((s, t) => s + (Number(t.price) || 0), 0);
+                const wp = (w.payments || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+                pay += Math.max(0, wt - wp);
+            });
+
+            const div = document.createElement("div");
+            div.className = "project-card";
+            div.onclick = () => openProject(p.id);
+            div.innerHTML = `<div><strong>${p.name || "مشروع بدون اسم"}</strong><div style="font-size:12px;color:#cbd5e1;">المقاول: ${p.contractor || "-"} | الباقي: ${total - paidExp}</div></div><span>⬅️</span>`;
+            list.appendChild(div);
+        });
+        document.getElementById("statProjects").innerText = state.projects.length;
+        document.getElementById("statReceivable").innerText = rec;
+        document.getElementById("statPayable").innerText = pay;
+    }
+
+    async function createProject() {
+        const p = { id: String(Date.now()), name: "", contractor: "", totalPrice: 0, payments: [], workers: [] };
+        state.projects.unshift(p);
+        await NativeStorage.save(state);
+        openProject(p.id);
+    }
+
+    function openProject(id) {
+        currentProjId = id;
+        const p = state.projects.find(x => x.id === id);
+        if (!p) return renderHome();
+        document.getElementById("homeView").classList.add("hidden");
+        document.getElementById("projectView").classList.remove("hidden");
+        document.getElementById("backBtn").classList.remove("hidden");
+        document.getElementById("pName").value = p.name || "";
+        document.getElementById("pContractor").value = p.contractor || "";
+        document.getElementById("pTotal").value = p.totalPrice || "";
+        renderProjectCalc();
+    }
+
+    function goBack() { syncProject(); NativeStorage.save(state); renderHome(); }
+
+    function syncProject() {
+        const p = state.projects.find(x => x.id === currentProjId);
+        if (!p) return;
+        p.name = document.getElementById("pName").value;
+        p.contractor = document.getElementById("pContractor").value;
+        p.totalPrice = Number(document.getElementById("pTotal").value) || 0;
+    }
+
+    async function addExp() {
+        const p = state.projects.find(x => x.id === currentProjId);
+        const amt = Number(document.getElementById("expAmt").value);
+        const date = document.getElementById("expDate").value || new Date().toISOString().slice(0,10);
+        if (!p || !amt) return;
+        p.payments.push({ amount: amt, date });
+        document.getElementById("expAmt").value = "";
+        await NativeStorage.save(state);
+        renderProjectCalc();
+    }
+
+    async function addWorker() {
+        const p = state.projects.find(x => x.id === currentProjId);
+        const name = prompt("اسم العامل:");
+        if (!p || !name) return;
+        p.workers.push({ id: String(Date.now()), name, tasks: [], payments: [] });
+        await NativeStorage.save(state);
+        renderProjectCalc();
+    }
+
+    function renderProjectCalc() {
+        const p = state.projects.find(x => x.id === currentProjId);
+        if (!p) return;
+        const paid = (p.payments || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        document.getElementById("pRem").innerText = (Number(p.totalPrice) || 0) - paid;
+        document.getElementById("expList").innerHTML = (p.payments || []).map(x => `<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.08);">${x.amount} — ${x.date}</div>`).join("");
+        document.getElementById("workersList").innerHTML = (p.workers || []).map(w => `<div style="padding:8px;border:1px solid rgba(255,255,255,0.12);border-radius:10px;margin-bottom:6px;">👷 ${w.name}</div>`).join("") || "<small style='color:#94a3b8;'>لا يوجد عمال</small>";
+    }
+
+    function openInvoice() {
+        syncProject();
+        const p = state.projects.find(x => x.id === currentProjId);
+        if (!p) return;
+        const paid = (p.payments || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        const total = Number(p.totalPrice) || 0;
+        const rows = (p.payments || []).map((x, i) => `<tr><td>${i+1}</td><td>دفعة ${x.date}</td><td>${x.amount}</td></tr>`).join("");
+        document.getElementById("invoiceContent").innerHTML = `
+            <h2 style="margin:0 0 6px;">فاتورة أعمال كهربائية</h2>
+            <div><strong>المشروع:</strong> ${p.name || "-"} | <strong>المقاول:</strong> ${p.contractor || "-"}</div>
+            <div><strong>التاريخ:</strong> ${new Date().toISOString().slice(0,10)}</div>
+            <table>
+                <thead><tr><th>#</th><th>البيان</th><th>المبلغ</th></tr></thead>
+                <tbody>${rows || "<tr><td colspan='3'>لا توجد دفعات مسجلة</td></tr>"}</tbody>
+            </table>
+            <div><strong>الإجمالي:</strong> ${total}</div>
+            <div><strong>المدفوع:</strong> ${paid}</div>
+            <div style="font-size:16px;color:#b91c1c;"><strong>المتبقي:</strong> ${total - paid}</div>
+        `;
+        document.getElementById("invoiceModal").classList.remove("hidden");
+    }
+
+    function copyInvoiceText() {
+        navigator.clipboard?.writeText(document.getElementById("invoiceContent").innerText);
+        showToast(isAr ? "تم نسخ الفاتورة" : "Copié");
+    }
+
+    (async function init() {
+        state = await NativeStorage.load();
+        renderAccount();
+        renderHome();
+    })();
+</script>
+</body>
+</html>
