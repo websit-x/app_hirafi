@@ -156,6 +156,15 @@
         .bar i{display:block;height:100%;background:#22c55e;border-radius:9px}
         .row-add input{min-width:0}
         @media print{body>*:not(#invoiceModal){display:none!important}#invoiceModal{position:static!important;background:#fff!important}}
+        /* ألوان تفصل بين الأقسام */
+        .c-blue{--c:96,165,250}.c-teal{--c:45,212,191}.c-green{--c:74,222,128}.c-amber{--c:251,191,36}.c-purple{--c:192,132,252}
+        .card[class*="c-"]{background:rgba(var(--c),.09);border:1px solid rgba(var(--c),.35);border-top:5px solid rgb(var(--c));margin-bottom:22px}
+        .card[class*="c-"] h3{color:rgb(var(--c));border-bottom-color:rgba(var(--c),.3)}
+        .card[class*="c-"] .task-item,.card[class*="c-"] .pay-item{border-color:rgba(var(--c),.3);border-inline-start:4px solid rgb(var(--c))}
+        .tasks-toggle{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:14px;margin-bottom:10px;border-radius:14px;cursor:pointer;font:inherit;font-weight:bold;color:#fff;text-align:start;background:rgba(251,191,36,.16);border:1.5px solid rgba(251,191,36,.6)}
+        .tasks-toggle small{display:block;font-size:11px;font-weight:normal;color:#fde68a;margin-top:3px}
+        .tasks-toggle span:last-child{text-align:end}
+        .tasks-toggle b{font-size:19px;color:#fca5a5}
     </style>
 </head>
 <body dir="rtl">
@@ -199,14 +208,14 @@
 
 <!-- 2. الإعدادات -->
 <div id="settingsView" class="container hidden">
-    <div class="card">
+    <div class="card c-blue">
         <h3 id="lblLangTitle">🌐 اللغة / Langue</h3>
         <div class="row-add">
             <button class="btn-pill btn-red" style="flex:1;padding:12px;" onclick="setLang('ar')">العربية (AR)</button>
             <button class="btn-pill" style="flex:1;padding:12px;" onclick="setLang('fr')">Français (FR)</button>
         </div>
     </div>
-    <div class="card">
+    <div class="card c-purple">
         <h3 id="lblAccountTitle">✉️ الحساب والربط</h3>
         <div id="accountStatus" style="font-size:13px; color:#cbd5e1; margin-bottom:8px;">غير مرتبط</div>
         <div class="row-add">
@@ -214,7 +223,7 @@
             <button class="btn-pill btn-red" onclick="linkEmailAccount()">حفظ</button>
         </div>
     </div>
-    <div class="card">
+    <div class="card c-teal">
         <h3 id="lblBackupTitle">📦 النسخ الاحتياطي ونقل البيانات</h3>
         <div class="row-add">
             <button class="btn-pill btn-green" style="flex:1;padding:12px;" onclick="exportBackupFile()">📤 تصدير JSON</button>
@@ -227,7 +236,7 @@
 <!-- 3. المشروع -->
 <div id="projectView" class="container hidden">
     <div id="pSummary" class="mini-row"></div>
-    <div class="card">
+    <div class="card c-blue">
         <h3 id="lblP1">1. المشروع والمكان</h3>
         <label id="lblPName">اسم المشروع</label><input id="pName" oninput="syncProject()">
         <label id="lblPLoc">المكان / الحي</label><input id="pLocation" oninput="syncProject()">
@@ -235,7 +244,7 @@
         <label id="lblPTotal">سعر المقاول</label><input type="number" id="pTotal" oninput="syncProject(); renderProjectView();">
     </div>
 
-    <div class="card">
+    <div class="card c-teal">
         <h3 id="lblP2">2. وصف العمل ومخطط المشروع (قبل العمال)</h3>
         <label id="lblPScope">ما هو العمل المطلوب؟</label>
         <textarea id="pScope" rows="3" oninput="syncProject()"></textarea>
@@ -243,7 +252,7 @@
         <button class="btn-pill btn-red" style="width:100%;padding:11px;margin-top:8px;" id="btnInvoice" onclick="openInvoice()">🧾 فاتورة المشروع (PDF / طباعة)</button>
     </div>
 
-    <div class="card">
+    <div class="card c-green">
         <h3 id="lblP3">3. دفعات المقاول</h3>
         <div class="row-add">
             <input type="number" id="expAmt" placeholder="المبلغ">
@@ -254,7 +263,7 @@
         <div style="margin-top:8px;font-weight:bold;color:#fca5a5;"><span id="lblPRem">الباقي من المقاول</span>: <span id="pRem">0</span></div>
     </div>
 
-    <div class="card">
+    <div class="card c-amber">
         <h3 id="lblP4">4. العمال وتفرعاتهم</h3>
         <div id="workersList"></div>
         <button class="btn-pill btn-red" style="width:100%;padding:12px;margin-top:8px;" id="btnAddWorker" onclick="openAddWorkerModal()">+ إضافة عامل</button>
@@ -264,14 +273,21 @@
 <!-- 4. العامل -->
 <div id="workerView" class="container hidden">
     <div id="wSummary" class="trio"></div>
-    <div class="card">
+    <div class="card c-blue">
         <h3 id="lblWInfo">معلومات العامل</h3>
         <label id="lblWName">اسم العامل</label><input id="wName" oninput="syncWorker()">
         <label id="lblWNotes">ملاحظات / ما تبقى له من العمل</label><textarea id="wNotes" rows="2" oninput="syncWorker()"></textarea>
     </div>
 
-    <div class="card">
+    <div class="card c-amber">
         <h3 id="lblWTasks">مهام العامل وأسعارها</h3>
+        <button id="tasksToggle" class="tasks-toggle" aria-expanded="false" onclick="toggleTasks()"></button>
+        <div class="row-add" style="margin-bottom:8px;">
+            <input type="number" id="allPayAmt" inputmode="decimal">
+            <button id="allPayBtn" class="btn-pill btn-green" onclick="payAll()"></button>
+        </div>
+        <p id="allPayHint" class="desc"></p>
+        <div id="tasksBody" class="hidden">
         <div>
             <input id="taskTitle" placeholder="ما هي المهمة؟ / Tâche">
             <textarea id="taskDesc" rows="2" placeholder="وصف المهمة / Description"></textarea>
@@ -280,20 +296,25 @@
             <button id="taskBtn" class="btn-pill btn-green" style="width:100%;padding:12px" onclick="addTask()">+ إضافة المهمة</button></div>
         <div id="tasksList" style="margin-top:10px;"></div>
         <span id="lblWSum" hidden></span><span id="wTasksSum" hidden></span>
+        </div>
     </div>
 
-    <div class="card">
-        <h3 id="lblWPay">سلفة عامة (بدون مهمة محددة)</h3>
+    <div class="card c-purple">
+        <h3 id="lblWPay">السلف اللي سلفته (من جيبك)</h3>
+        <div id="loanSummary" class="trio"></div>
         <div class="row-add">
             <input type="number" id="wPayAmt" placeholder="المبلغ">
             <input type="date" id="wPayDate">
-            <button class="btn-pill btn-green" onclick="addWorkerPay()">+</button>
+            </div>
+        <div class="row-add" style="margin-top:8px;">
+            <button id="btnLend" class="btn-pill btn-red" style="flex:1;padding:12px;" onclick="addWorkerPay()">💸 سلفته</button>
+            <button id="btnReturn" class="btn-pill btn-green" style="flex:1;padding:12px;" onclick="addWorkerReturn()">💰 رجّعلي</button>
         </div>
         <div id="wPayList" style="margin-top:10px;"></div>
         <div style="margin-top:8px;font-weight:bold;color:#fca5a5;"><span id="lblWRem">الباقي المستحق للعامل</span>: <span id="wRem">0</span></div>
     </div>
 
-    <div class="card">
+    <div class="card c-teal">
         <h3 id="lblWSheets">مخططات العامل</h3>
         <div id="workerSheetsGrid" class="sheets-grid"></div>
     </div>
@@ -372,7 +393,7 @@
             p2: "2. وصف العمل ومخطط المشروع (قبل العمال)", pScope: "ما هو العمل المطلوب؟", invoice: "🧾 فاتورة المشروع (PDF / طباعة)",
             p3: "3. دفعات المقاول", pRem: "الباقي من المقاول", p4: "4. العمال وتفرعاتهم", addWorker: "+ إضافة عامل",
             wInfo: "معلومات العامل", wName: "اسم العامل", wNotes: "ملاحظات / ما تبقى له من العمل",
-            wTasks: "مهام العامل وأسعارها", wSum: "مجموع المهام", wPay: "سلفة عامة (بدون مهمة محددة)", wRem: "الباقي المستحق للعامل", wSheets: "مخططات العامل"
+            wTasks: "مهام العامل وأسعارها", wSum: "مجموع المهام", wPay: "السلف اللي سلفته (من جيبك)", wRem: "الباقي المستحق للعامل", wSheets: "مخططات العامل"
         },
         fr: {
             dir: "ltr", back: "⬅️ Retour", save: "💾 Enregistrer", settings: "⚙️ Paramètres",
@@ -385,7 +406,7 @@
             p2: "2. Travaux et plan du projet (avant ouvriers)", pScope: "Quel est le travail demandé ?", invoice: "🧾 Facture (PDF / Imprimer)",
             p3: "3. Paiements entrepreneur", pRem: "Reste à encaisser", p4: "4. Ouvriers", addWorker: "+ Ajouter ouvrier",
             wInfo: "Infos ouvrier", wName: "Nom de l'ouvrier", wNotes: "Notes / Travail restant",
-            wTasks: "Tâches et tarifs", wSum: "Total tâches", wPay: "Avance générale (hors tâche)", wRem: "Reste dû à l'ouvrier", wSheets: "Plans de l'ouvrier"
+            wTasks: "Tâches et tarifs", wSum: "Total tâches", wPay: "Prêts à l'ouvrier (de ta poche)", wRem: "Reste dû à l'ouvrier", wSheets: "Plans de l'ouvrier"
         }
     };
     const esc = v => String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -509,7 +530,7 @@
     const curWorker = () => curProj()?.workers?.find(w => w.id === workerId);
     const taskPaid = t => (t.payments || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
     const workerTasksSum = w => (w.tasks || []).reduce((s, t) => s + (Number(t.price) || 0), 0);
-    const workerRem = w => workerTasksSum(w) - (w.tasks || []).reduce((s, t) => s + taskPaid(t), 0) - (w.payments || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+    const workerRem = w => workerTasksSum(w) - (w.tasks || []).reduce((s, t) => s + taskPaid(t), 0) - (w.payments || []).reduce((s, x) => s + (Number(x.amount) || 0), 0) + (w.returns || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
 
     function showScreen(name) {
         view = name;
@@ -518,6 +539,7 @@
         target.classList.remove("hidden");
         target.style.animation = "none"; target.offsetHeight; target.style.animation = "";
         document.getElementById("backBtn").classList.toggle("hidden", name === "home");
+        window.scrollTo(0, 0);
     }
     function toggleSettingsView() { showScreen(view === "settings" ? "home" : "settings"); renderAccount(); }
     function goBack() {
@@ -759,10 +781,38 @@ renderWorkerView=function(){
     <div class="bar"><i style="width:${pct}%"></i></div>
     ${(k.payments||[]).map((x,j)=>`<div class="pay-row desc"><span>${money(x.amount)} (${fmtDate(x.date)})</span><button class="del-btn" onclick="delTP(${i},${j})">✖</button></div>`).join("")}
     <div class="row-add"><input type="number" id="tp_${i}" placeholder="${L("المبلغ الذي أعطيته","Montant donné")}"><button class="btn-pill btn-green" onclick="payTask(${i})">${L("دفع","Payer")}</button></div></div>`}).join("")||`<p class="desc">${L("لا توجد مهام بعد","Aucune tâche")}</p>`;
-  $("wPayList").innerHTML=(w.payments||[]).map((x,i)=>`<div class="pay-item pay-row"><span><b>${money(x.amount)}</b> (${fmtDate(x.date)})</span><button class="del-btn" onclick="delWPay(${i})">✖</button></div>`).join("");
+  const lent=sum(w.payments,x=>N(x.amount)),back=sum(w.returns,x=>N(x.amount));
+  $("loanSummary").innerHTML=boxes([[L("سلفته","Prêté"),lent,"#fca5a5"],[L("رجّعلك","Rendu"),back,"#4ade80"],[L("باقي عنده","Reste à rendre"),lent-back,lent>back?"#fca5a5":"#4ade80"]]);
+  const rows=[...(w.payments||[]).map((x,i)=>({...x,i,isBack:false})),...(w.returns||[]).map((x,i)=>({...x,i,isBack:true}))].sort((a,b)=>b.date.localeCompare(a.date));
+  $("wPayList").innerHTML=rows.map(x=>`<div class="pay-item pay-row"><span>${x.isBack?L("💰 رجّعلي","💰 Rendu"):L("💸 سلفته","💸 Prêté")}: <b style="color:${x.isBack?"#4ade80":"#fca5a5"}">${money(x.amount)}</b> (${fmtDate(x.date)})</span><button class="del-btn" onclick="${x.isBack?"delReturn":"delWPay"}(${x.i})">✖</button></div>`).join("")||`<p class="desc">${L("ما كو سلف بعد","Aucun prêt")}</p>`;
+  const due=sum(w.tasks,k=>Math.max(0,N(k.price)-taskPaid(k)));
+  $("tasksToggle").innerHTML=`<span>📋 ${L("المهام","Tâches")} (${(w.tasks||[]).length})<small>${$("tasksBody").classList.contains("hidden")?L("اضغط لعرض المهام ▼","Voir les tâches ▼"):L("إخفاء المهام ▲","Masquer ▲")}</small></span><span><small>${L("باقي يسالك من المهام","Reste sur les tâches")}</small><b>${money(due)}</b></span>`;
   renderSheetGrid("workerSheetsGrid",w.sheets,"worker");
 };
-const open_=openWorker; openWorker=id=>{open_(id);resetForm()};
+window.addWorkerReturn=()=>{
+  const w=curWorker(),v=N($("wPayAmt").value);if(!w)return;
+  if(v<=0)return toast(L("اكتب المبلغ","Saisissez le montant"));
+  if(v>sum(w.payments,x=>N(x.amount))-sum(w.returns,x=>N(x.amount)))return toast(L("المبلغ أكثر من الباقي عنده","Montant supérieur au reste"));
+  (w.returns||=[]).push({amount:v,date:$("wPayDate").value||today()});$("wPayAmt").value="";renderWorkerView();toast(t("saved"));
+};
+window.delReturn=i=>ask(L("حذف هذا المبلغ المرجّع؟","Supprimer ce remboursement ?"),()=>{curWorker().returns.splice(i,1);renderWorkerView()});
+window.toggleTasks=open=>{
+  const hide=open===undefined?!$("tasksBody").classList.contains("hidden"):!open;
+  $("tasksBody").classList.toggle("hidden",hide);$("tasksToggle").setAttribute("aria-expanded",!hide);renderWorkerView();
+};
+// يقسم المبلغ بالتساوي على المهام غير الخالصة، ولا تأخذ مهمة أكثر من باقيها
+window.payAll=()=>{
+  const w=curWorker(),amt=Math.round(N($("allPayAmt").value)*100);if(!w)return;
+  if(amt<=0)return toast(L("اكتب المبلغ","Saisissez le montant"));
+  const open=(w.tasks||[]).map(k=>({k,rem:Math.round((N(k.price)-taskPaid(k))*100)})).filter(x=>x.rem>0).sort((a,b)=>a.rem-b.rem);
+  if(!open.length)return toast(L("ما كو مهام باقية","Aucune tâche à payer"));
+  if(amt>sum(open,x=>x.rem))return toast(L("المبلغ أكثر من الباقي","Montant supérieur au reste"));
+  let left=amt;
+  open.forEach((x,i)=>{const give=Math.min(x.rem,i===open.length-1?left:Math.floor(left/(open.length-i)));
+    if(give>0)(x.k.payments||=[]).push({amount:give/100,date:today()});left-=give});
+  $("allPayAmt").value="";renderWorkerView();NativeStorage.save(state);toast(t("saved"));
+};
+const open_=openWorker; openWorker=id=>{open_(id);resetForm();$("allPayAmt").value="";toggleTasks(false)};
 const proj=renderProjectView;
 renderProjectView=function(){proj();const p=curProj();if(!p)return;
   const price=N(p.totalPrice),got=sum(p.payments,x=>N(x.amount)),wk=sum(p.workers,workerTasksSum),wr=sum(p.workers,workerRem);
@@ -783,7 +833,10 @@ applyLang=function(){
   set("#addWorkerModal h3","👷 إضافة عامل جديد","👷 Nouvel ouvrier"); set("#addWorkerModal label","اسم العامل","Nom de l'ouvrier");
   set("#addWorkerModal .btn-green","إضافة","Ajouter"); set('[onclick="closeAddWorkerModal()"]',"إلغاء","Annuler");
   set("#ptrText","اسحب للتحديث...","Tirer pour actualiser...");
-  resetForm(); renderAccount();
+  set("#btnLend","💸 سلفته","💸 Prêter"); set("#btnReturn","💰 رجّعلي","💰 Remboursé");
+  ph("allPayAmt","شحال عطيته؟","Montant donné ?"); set("#allPayBtn","وزّع عليهم","Répartir");
+  set("#allPayHint","المبلغ يتقسم بالتساوي على المهام الباقية","Le montant est réparti à parts égales sur les tâches non soldées");
+  resetForm(); renderAccount(); if(view==="worker")renderWorkerView();
 };
 applyLang();
 const exp=exportBackupFile;
