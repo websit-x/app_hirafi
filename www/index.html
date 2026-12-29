@@ -27,10 +27,31 @@
         .btn-pill {
             background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.18);
             padding: 8px 14px; border-radius: 50px; font-weight: bold; font-size: 13px; cursor: pointer;
+            transition: transform 0.14s ease, opacity 0.14s ease;
         }
+        .btn-pill:active { transform: scale(0.96); }
         .btn-red { background: linear-gradient(135deg, #ef4444, #b91c1c); border-color: rgba(255,255,255,0.22); }
         .btn-green { background: linear-gradient(135deg, #22c55e, #15803d); border: none; }
-        .container { padding: 14px; padding-bottom: 100px; max-width: 760px; margin: auto; }
+        .container {
+            padding: 14px; padding-bottom: 100px; max-width: 760px; margin: auto;
+            animation: screenIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes screenIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* مؤشر التحميل الدوّار */
+        #loadingOverlay {
+            position: fixed; inset: 0; background: rgba(9, 8, 12, 0.68);
+            backdrop-filter: blur(5px); z-index: 400;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+        }
+        .spinner {
+            width: 44px; height: 44px; border-radius: 50%;
+            border: 4px solid rgba(255,255,255,0.18); border-top-color: #ef4444;
+            animation: spin 0.75s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
         .profit-hero {
             background: linear-gradient(135deg, rgba(239,68,68,0.25), rgba(127,29,29,0.22));
             border: 1px solid rgba(248,113,113,0.45); border-radius: 20px; padding: 16px; margin-bottom: 12px;
@@ -60,7 +81,9 @@
             background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
             border-right: 5px solid #ef4444; border-radius: 16px; padding: 14px; margin-bottom: 10px;
             display: flex; justify-content: space-between; align-items: center; cursor: pointer; gap: 8px;
+            transition: transform 0.15s ease, background 0.15s ease;
         }
+        .project-card:active, .worker-card:active { transform: scale(0.985); background: rgba(255,255,255,0.11); }
         .badge-loc {
             display: inline-block; background: rgba(239,68,68,0.2); color: #fecaca;
             border: 1px solid rgba(239,68,68,0.4); border-radius: 50px; padding: 2px 9px; font-size: 11px; margin-top: 4px;
@@ -84,7 +107,9 @@
             position: fixed; bottom: 20px; left: 20px; width: 60px; height: 60px; border-radius: 50%;
             background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; font-size: 32px; border: none;
             box-shadow: 0 8px 24px rgba(220,38,38,0.45); cursor: pointer; z-index: 90;
+            transition: transform 0.15s ease;
         }
+        .fab:active { transform: scale(0.92); }
         #drawView { position: fixed; inset: 0; background: #111; z-index: 220; display: flex; flex-direction: column; }
         .draw-bar {
             background: #181820; padding: 8px; display: flex; flex-wrap: wrap; gap: 6px;
@@ -107,11 +132,16 @@
         }
         @media print {
             body { background: #fff !important; color: #000 !important; }
-            .topbar, .fab, .no-print { display: none !important; }
+            .topbar, .fab, .no-print, #loadingOverlay { display: none !important; }
         }
     </style>
 </head>
 <body dir="rtl">
+
+<div id="loadingOverlay" class="hidden">
+    <div class="spinner"></div>
+    <div id="loadingText" style="font-size:14px;font-weight:bold;color:#fca5a5;">جاري الإنشاء...</div>
+</div>
 
 <div class="topbar no-print">
     <div class="topbar-group">
@@ -122,119 +152,127 @@
         </div>
     </div>
     <div class="topbar-group">
-        <button class="btn-pill btn-green" onclick="manualSave()">💾 حفظ</button>
-        <button class="btn-pill" id="backupTabBtn" onclick="toggleBackupView()">⚙️ النسخ</button>
+        <button class="btn-pill btn-green" id="saveBtn" onclick="manualSave()">💾 حفظ</button>
+        <button class="btn-pill" id="settingsBtn" onclick="toggleSettingsView()">⚙️ الإعدادات</button>
     </div>
 </div>
 
 <!-- 1. الرئيسية -->
 <div id="homeView" class="container">
     <div class="profit-hero">
-        <small>صافي ربحك المتوقع من كل المشاريع (بعد أجور العمال)</small>
+        <small id="lblNetProfit">صافي ربحك المتوقع من كل المشاريع (بعد أجور العمال)</small>
         <div class="big" id="netProfitVal">0</div>
         <div style="font-size:12px; color:#e2e8f0;">
-            إجمالي المشاريع: <strong id="sumProjectsTotal">0</strong> | أجور العمال: <strong id="sumWorkersTotal">0</strong>
+            <span id="lblSumProj">إجمالي المشاريع</span>: <strong id="sumProjectsTotal">0</strong> |
+            <span id="lblSumWorkers">أجور العمال</span>: <strong id="sumWorkersTotal">0</strong>
         </div>
     </div>
 
     <div class="mini-row">
-        <div class="mini-box"><small>باقي من المقاولين</small><strong id="statReceivable">0</strong></div>
-        <div class="mini-box"><small>عدد المشاريع</small><strong id="statProjects">0</strong></div>
+        <div class="mini-box"><small id="lblRec">باقي من المقاولين</small><strong id="statReceivable">0</strong></div>
+        <div class="mini-box"><small id="lblProjCount">عدد المشاريع</small><strong id="statProjects">0</strong></div>
     </div>
 
-    <input id="searchProj" placeholder="🔍 ابحث باسم المشروع، الحي (ميرامار، شوبو...) أو المقاول..." oninput="renderHome()">
+    <input id="searchProj" placeholder="🔍 ابحث باسم المشروع، الحي أو المقاول..." oninput="renderHome()">
     <div id="projectsList"></div>
     <button class="fab" onclick="createProject()">+</button>
 </div>
 
-<!-- 2. النسخ الاحتياطي والربط -->
-<div id="backupView" class="container hidden">
+<!-- 2. الإعدادات (اللغة + الحساب + النسخ الاحتياطي) -->
+<div id="settingsView" class="container hidden">
     <div class="card">
-        <h3>✉️ مرجع الإيميل والنقل لهاتف جديد</h3>
-        <div id="accountStatus" style="font-size:13px; color:#cbd5e1; margin-bottom:8px;">غير مرتبط</div>
+        <h3 id="lblLangTitle">🌐 اللغة / Langue</h3>
         <div class="row-add">
-            <input type="email" id="accountEmail" placeholder="example@gmail.com">
-            <button class="btn-pill btn-red" onclick="linkEmailAccount()">حفظ الإيميل</button>
+            <button class="btn-pill btn-red" style="flex:1;padding:12px;" onclick="setLang('ar')">العربية (AR)</button>
+            <button class="btn-pill" style="flex:1;padding:12px;" onclick="setLang('fr')">Français (FR)</button>
         </div>
     </div>
     <div class="card">
-        <h3>📦 نقل البيانات بين الهواتف (ملف JSON)</h3>
+        <h3 id="lblAccountTitle">✉️ الحساب والربط</h3>
+        <div id="accountStatus" style="font-size:13px; color:#cbd5e1; margin-bottom:8px;">غير مرتبط</div>
         <div class="row-add">
-            <button class="btn-pill btn-green" style="flex:1;padding:12px;" onclick="exportBackupFile()">📤 تصدير نسخة كاملة</button>
-            <button class="btn-pill btn-red" style="flex:1;padding:12px;" onclick="document.getElementById('importFileInput').click()">📥 استيراد نسخة</button>
+            <input type="email" id="accountEmail" placeholder="example@gmail.com">
+            <button class="btn-pill btn-red" id="btnLinkEmail" onclick="linkEmailAccount()">حفظ</button>
+        </div>
+    </div>
+    <div class="card">
+        <h3 id="lblBackupTitle">📦 النسخ الاحتياطي ونقل البيانات</h3>
+        <div class="row-add">
+            <button class="btn-pill btn-green" style="flex:1;padding:12px;" id="btnExport" onclick="exportBackupFile()">📤 تصدير JSON</button>
+            <button class="btn-pill btn-red" style="flex:1;padding:12px;" id="btnImport" onclick="document.getElementById('importFileInput').click()">📥 استيراد JSON</button>
         </div>
         <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="importBackupFile(event)">
     </div>
 </div>
 
-<!-- 3. المشروع (الترتيب الطبيعي: معلومات + وصف العمل والمخطط + المقاول + العمال) -->
+<!-- 3. المشروع -->
 <div id="projectView" class="container hidden">
     <div class="card">
-        <h3>1. المشروع والمكان</h3>
-        <label>اسم المشروع</label><input id="pName" placeholder="مثال: فيلا / شقة" oninput="syncProject()">
-        <label>المكان / الحي</label><input id="pLocation" placeholder="مثال: ميرامار، شوبو..." oninput="syncProject()">
-        <label>المقاول</label><input id="pContractor" oninput="syncProject()">
-        <label>السعر الإجمالي</label><input type="number" id="pTotal" oninput="syncProject(); renderProjectView();">
+        <h3 id="lblP1">1. المشروع والمكان</h3>
+        <label id="lblPName">اسم المشروع</label><input id="pName" oninput="syncProject()">
+        <label id="lblPLoc">المكان / الحي</label><input id="pLocation" oninput="syncProject()">
+        <label id="lblPCont">المقاول</label><input id="pContractor" oninput="syncProject()">
+        <label id="lblPTotal">السعر الإجمالي</label><input type="number" id="pTotal" oninput="syncProject(); renderProjectView();">
     </div>
 
     <div class="card">
-        <h3>2. وصف العمل ومخطط المشروع (قبل العمال)</h3>
-        <label>ما هو العمل المطلوب؟</label>
-        <textarea id="pScope" rows="3" placeholder="اكتب تفاصيل التركيب، اللوحة، الأسلاك..." oninput="syncProject()"></textarea>
+        <h3 id="lblP2">2. وصف العمل ومخطط المشروع (قبل العمال)</h3>
+        <label id="lblPScope">ما هو العمل المطلوب؟</label>
+        <textarea id="pScope" rows="3" oninput="syncProject()"></textarea>
         <div class="sheets-grid" id="projSheetsGrid"></div>
-        <button class="btn-pill btn-red" style="width:100%;padding:11px;margin-top:8px;" onclick="openInvoice()">🧾 فاتورة المشروع (PDF / طباعة)</button>
+        <button class="btn-pill btn-red" style="width:100%;padding:11px;margin-top:8px;" id="btnInvoice" onclick="openInvoice()">🧾 فاتورة المشروع (PDF / طباعة)</button>
     </div>
 
     <div class="card">
-        <h3>3. دفعات المقاول</h3>
+        <h3 id="lblP3">3. دفعات المقاول</h3>
         <div class="row-add">
-            <input type="number" id="expAmt" placeholder="كم أعطاك المقاول؟">
+            <input type="number" id="expAmt" placeholder="المبلغ">
             <input type="date" id="expDate">
             <button class="btn-pill btn-green" onclick="addExp()">+</button>
         </div>
         <div id="expList" style="margin-top:10px;"></div>
-        <div style="margin-top:8px;font-weight:bold;color:#fca5a5;">الباقي من المقاول: <span id="pRem">0</span></div>
+        <div style="margin-top:8px;font-weight:bold;color:#fca5a5;"><span id="lblPRem">الباقي من المقاول</span>: <span id="pRem">0</span></div>
     </div>
 
     <div class="card">
-        <h3>4. العمال وتفرعاتهم</h3>
+        <h3 id="lblP4">4. العمال وتفرعاتهم</h3>
         <div id="workersList"></div>
-        <button class="btn-pill btn-red" style="width:100%;padding:12px;margin-top:8px;" onclick="addWorker()">+ إضافة عامل</button>
+        <button class="btn-pill btn-red" style="width:100%;padding:12px;margin-top:8px;" id="btnAddWorker" onclick="addWorker()">+ إضافة عامل</button>
     </div>
 </div>
 
 <!-- 4. العامل -->
 <div id="workerView" class="container hidden">
     <div class="card">
-        <h3>معلومات العامل</h3>
-        <label>اسم العامل</label><input id="wName" oninput="syncWorker()">
-        <label>ملاحظات / ما تبقى له من العمل</label><textarea id="wNotes" rows="2" oninput="syncWorker()"></textarea>
+        <h3 id="lblWInfo">معلومات العامل</h3>
+        <label id="lblWName">اسم العامل</label><input id="wName" oninput="syncWorker()">
+        <label id="lblWNotes">ملاحظات / ما تبقى له من العمل</label><textarea id="wNotes" rows="2" oninput="syncWorker()"></textarea>
     </div>
 
     <div class="card">
-        <h3>مهام العامل وأسعارها</h3>
+        <h3 id="lblWTasks">مهام العامل وأسعارها</h3>
         <div class="row-add">
-            <input id="taskTitle" placeholder="اسم المهمة">
+            <input id="taskTitle" placeholder="المهمة">
             <input type="number" id="taskPrice" placeholder="السعر" style="max-width:110px;">
             <button class="btn-pill btn-green" onclick="addTask()">+</button>
         </div>
         <div id="tasksList" style="margin-top:10px;"></div>
-        <div style="margin-top:8px;font-weight:bold;color:#4ade80;">مجموع المهام: <span id="wTasksSum">0</span></div>
+        <div style="margin-top:8px;font-weight:bold;color:#4ade80;"><span id="lblWSum">مجموع المهام</span>: <span id="wTasksSum">0</span></div>
     </div>
 
     <div class="card">
-        <h3>سلفات ودفعات العامل</h3>
+        <h3 id="lblWPay">سلفات ودفعات العامل</h3>
         <div class="row-add">
             <input type="number" id="wPayAmt" placeholder="المبلغ">
             <input type="date" id="wPayDate">
             <button class="btn-pill btn-green" onclick="addWorkerPay()">+</button>
         </div>
         <div id="wPayList" style="margin-top:10px;"></div>
-        <div style="margin-top:8px;font-weight:bold;color:#fca5a5;">الباقي المستحق للعامل: <span id="wRem">0</span></div>
+        <div style="margin-top:8px;font-weight:bold;color:#fca5a5;"><span id="lblWRem">الباقي المستحق للعامل</span>: <span id="wRem">0</span></div>
     </div>
 
     <div class="card">
-        <h3>مخططات العامل</h3>
+        <h3 id="lblWSheets">مخططات العامل</h3>
         <div id="workerSheetsGrid" class="sheets-grid"></div>
     </div>
 </div>
@@ -243,20 +281,20 @@
 <div id="drawView" class="hidden">
     <div class="topbar">
         <div class="topbar-group">
-            <button class="btn-pill btn-red" onclick="closeDraw()">⬅️ رجوع</button>
-            <strong id="sheetTitle">ورقة 1</strong>
+            <button class="btn-pill btn-red" onclick="closeDraw()">⬅️</button>
+            <strong id="sheetTitle">مخطط 1</strong>
         </div>
         <div class="topbar-group">
-            <button class="btn-pill" onclick="addSheet()">+ ورقة</button>
-            <button class="btn-pill btn-green" onclick="saveDraw(true)">💾 حفظ</button>
+            <button class="btn-pill" onclick="addSheet()">+ 📄</button>
+            <button class="btn-pill btn-green" onclick="saveDraw(true)">💾</button>
         </div>
     </div>
     <div class="draw-bar">
-        <button class="tool-btn active" id="t_pen" onclick="setTool('pen')">✏️ قلم</button>
-        <button class="tool-btn" id="t_line" onclick="setTool('line')">📏 خط</button>
-        <button class="tool-btn" id="t_arrow" onclick="setTool('arrow')">↗️ سهم</button>
-        <button class="tool-btn" id="t_pan" onclick="setTool('pan')">✋ تحريك</button>
-        <button class="tool-btn" onclick="undoShape()">↩️ تراجع</button>
+        <button class="tool-btn active" id="t_pen" onclick="setTool('pen')">✏️</button>
+        <button class="tool-btn" id="t_line" onclick="setTool('line')">📏</button>
+        <button class="tool-btn" id="t_arrow" onclick="setTool('arrow')">↗️</button>
+        <button class="tool-btn" id="t_pan" onclick="setTool('pan')">✋</button>
+        <button class="tool-btn" onclick="undoShape()">↩️</button>
         <button class="tool-btn" onclick="clearShapes()">🗑️</button>
         <div class="color-dot" style="background:#000" onclick="setColor('#000000')"></div>
         <div class="color-dot" style="background:#dc2626" onclick="setColor('#dc2626')"></div>
@@ -271,9 +309,9 @@
 <div id="invoiceModal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:260;overflow:auto;padding:16px;">
     <div style="max-width:740px;margin:auto;">
         <div class="topbar-group no-print" style="margin-bottom:10px;justify-content:flex-end;">
-            <button class="btn-pill btn-green" onclick="window.print()">🖨️ طباعة / PDF</button>
-            <button class="btn-pill" onclick="copyInvoice()">📋 نسخ</button>
-            <button class="btn-pill btn-red" onclick="document.getElementById('invoiceModal').classList.add('hidden')">✖ إغلاق</button>
+            <button class="btn-pill btn-green" onclick="window.print()">🖨️ PDF</button>
+            <button class="btn-pill" onclick="copyInvoice()">📋</button>
+            <button class="btn-pill btn-red" onclick="document.getElementById('invoiceModal').classList.add('hidden')">✖</button>
         </div>
         <div id="invoiceContent" class="invoice-paper"></div>
     </div>
@@ -282,8 +320,68 @@
 <div id="toast" class="toast hidden"></div>
 
 <script>
-    const DB_KEY = "elec_pro_v3", EMAIL_KEY = "elec_pro_email", FILE_PATH = "ElectricitePro/data.json";
+    const DB_KEY = "elec_pro_v4", EMAIL_KEY = "elec_pro_email", LANG_KEY = "elec_pro_lang", FILE_PATH = "ElectricitePro/data.json";
+    let lang = localStorage.getItem(LANG_KEY) || "ar";
     let state = { projects: [] }, view = "home", projId = null, workerId = null, drawScope = "worker", sheetIdx = -1;
+
+    const I18N = {
+        ar: {
+            dir: "rtl", back: "⬅️ رجوع", save: "💾 حفظ", settings: "⚙️ الإعدادات",
+            netProfit: "صافي ربحك المتوقع من كل المشاريع (بعد أجور العمال)",
+            sumProj: "إجمالي المشاريع", sumWorkers: "أجور العمال", rec: "باقي من المقاولين", projCount: "عدد المشاريع",
+            search: "🔍 ابحث باسم المشروع، الحي أو المقاول...",
+            loadingCreate: "جاري إنشاء المشروع...", loadingSave: "جاري الحفظ...", loadingLoad: "جاري تحميل البيانات...",
+            saved: "تم الحفظ", exported: "تم التصدير", imported: "تم الاستيراد", linked: "تم حفظ الإيميل",
+            unlinked: "غير مرتبط", linkedPrefix: "الإيميل المرتبط: ",
+            p1: "1. المشروع والمكان", pName: "اسم المشروع", pLoc: "المكان / الحي", pCont: "المقاول", pTotal: "السعر الإجمالي",
+            p2: "2. وصف العمل ومخطط المشروع (قبل العمال)", pScope: "ما هو العمل المطلوب؟", invoice: "🧾 فاتورة المشروع (PDF / طباعة)",
+            p3: "3. دفعات المقاول", pRem: "الباقي من المقاول", p4: "4. العمال وتفرعاتهم", addWorker: "+ إضافة عامل",
+            wInfo: "معلومات العامل", wName: "اسم العامل", wNotes: "ملاحظات / ما تبقى له من العمل",
+            wTasks: "مهام العامل وأسعارها", wSum: "مجموع المهام", wPay: "سلفات ودفعات العامل", wRem: "الباقي المستحق للعامل", wSheets: "مخططات العامل"
+        },
+        fr: {
+            dir: "ltr", back: "⬅️ Retour", save: "💾 Enregistrer", settings: "⚙️ Paramètres",
+            netProfit: "Bénéfice net estimé sur tous les projets (après ouvriers)",
+            sumProj: "Total projets", sumWorkers: "Coût ouvriers", rec: "Reste clients", projCount: "Projets",
+            search: "🔍 Rechercher projet, quartier ou entrepreneur...",
+            loadingCreate: "Création du projet...", loadingSave: "Enregistrement...", loadingLoad: "Chargement...",
+            saved: "Enregistré", exported: "Exporté", imported: "Importé", linked: "E-mail enregistré",
+            unlinked: "Non lié", linkedPrefix: "E-mail lié : ",
+            p1: "1. Projet et lieu", pName: "Nom du projet", pLoc: "Lieu / Quartier", pCont: "Entrepreneur", pTotal: "Prix total",
+            p2: "2. Travaux et plan du projet (avant ouvriers)", pScope: "Quel est le travail demandé ?", invoice: "🧾 Facture (PDF / Imprimer)",
+            p3: "3. Paiements entrepreneur", pRem: "Reste à encaisser", p4: "4. Ouvriers", addWorker: "+ Ajouter ouvrier",
+            wInfo: "Infos ouvrier", wName: "Nom de l'ouvrier", wNotes: "Notes / Travail restant",
+            wTasks: "Tâches et tarifs", wSum: "Total tâches", wPay: "Avances et paiements", wRem: "Reste dû à l'ouvrier", wSheets: "Plans de l'ouvrier"
+        }
+    };
+
+    const t = k => I18N[lang]?.[k] || I18N.ar[k] || k;
+
+    function setLoading(show, text = "") {
+        const ov = document.getElementById("loadingOverlay");
+        document.getElementById("loadingText").innerText = text || t("loadingSave");
+        ov.classList.toggle("hidden", !show);
+    }
+
+    function applyLang() {
+        document.body.dir = t("dir");
+        document.getElementById("backBtn").innerText = t("back");
+        document.getElementById("saveBtn").innerText = t("save");
+        document.getElementById("settingsBtn").innerText = t("settings");
+        document.getElementById("lblNetProfit").innerText = t("netProfit");
+        document.getElementById("lblSumProj").innerText = t("sumProj");
+        document.getElementById("lblSumWorkers").innerText = t("sumWorkers");
+        document.getElementById("lblRec").innerText = t("rec");
+        document.getElementById("lblProjCount").innerText = t("projCount");
+        document.getElementById("searchProj").placeholder = t("search");
+        ["p1","pName","pLoc","pCont","pTotal","p2","pScope","p3","pRem","p4","wInfo","wName","wNotes","wTasks","wSum","wPay","wRem","wSheets"]
+            .forEach(id => { const el = document.getElementById("lbl" + id[0].toUpperCase() + id.slice(1)); if (el) el.innerText = t(id); });
+        document.getElementById("btnInvoice").innerText = t("invoice");
+        document.getElementById("btnAddWorker").innerText = t("addWorker");
+        renderAccount();
+    }
+
+    function setLang(l) { lang = l; localStorage.setItem(LANG_KEY, l); applyLang(); if (view === "home") renderHome(); }
 
     const NativeStorage = {
         async save(data) {
@@ -297,7 +395,7 @@
                     document.getElementById("storageBadge").innerText = "📱 Documents/ElectricitePro";
                 } catch (_) {
                     await fs.writeFile({ path: "electricity_data.json", data: raw, directory: Directory.Data, encoding: Encoding.UTF8 });
-                    document.getElementById("storageBadge").innerText = "📱 ذاكرة التطبيق";
+                    document.getElementById("storageBadge").innerText = "📱 Data";
                 }
             }
         },
@@ -313,26 +411,34 @@
         }
     };
 
-    function toast(msg) { const el = document.getElementById("toast"); el.innerText = msg; el.classList.remove("hidden"); clearTimeout(window._t); window._t = setTimeout(() => el.classList.add("hidden"), 1800); }
+    function toast(msg) { const el = document.getElementById("toast"); el.innerText = msg; el.classList.remove("hidden"); clearTimeout(window._t); window._t = setTimeout(() => el.classList.add("hidden"), 1700); }
     async function ensureStoragePermission() { const fs = window.Capacitor?.Plugins?.Filesystem; if (!fs?.checkPermissions) return; try { if ((await fs.checkPermissions()).publicStorage !== "granted") await fs.requestPermissions(); } catch (_) {} }
-    async function manualSave() { syncProject(); syncWorker(); await NativeStorage.save(state); toast("تم الحفظ"); }
+
+    async function manualSave() {
+        setLoading(true, t("loadingSave"));
+        try { syncProject(); syncWorker(); await NativeStorage.save(state); toast(t("saved")); }
+        finally { setLoading(false); }
+    }
 
     function linkEmailAccount() {
         const em = document.getElementById("accountEmail").value.trim(); if (!em.includes("@")) return;
-        localStorage.setItem(EMAIL_KEY, em); renderAccount(); toast("تم حفظ الإيميل");
+        localStorage.setItem(EMAIL_KEY, em); renderAccount(); toast(t("linked"));
     }
     function renderAccount() {
         const em = localStorage.getItem(EMAIL_KEY);
-        document.getElementById("accountStatus").innerText = em ? `الإيميل المرتبط: ${em}` : "غير مرتبط";
+        document.getElementById("accountStatus").innerText = em ? (t("linkedPrefix") + em) : t("unlinked");
     }
     function exportBackupFile() {
         const blob = new Blob([JSON.stringify({ email: localStorage.getItem(EMAIL_KEY) || "", date: new Date().toISOString(), state }, null, 2)], { type: "application/json" });
-        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `electricite-${Date.now()}.json`; a.click(); toast("تم التصدير");
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `electricite-${Date.now()}.json`; a.click(); toast(t("exported"));
     }
     async function importBackupFile(e) {
         const f = e.target.files[0]; if (!f) return;
-        const p = JSON.parse(await f.text());
-        if (p?.state?.projects) { state = p.state; if (p.email) localStorage.setItem(EMAIL_KEY, p.email); await NativeStorage.save(state); renderAccount(); renderHome(); toast("تم الاستيراد"); }
+        setLoading(true, t("loadingLoad"));
+        try {
+            const p = JSON.parse(await f.text());
+            if (p?.state?.projects) { state = p.state; if (p.email) localStorage.setItem(EMAIL_KEY, p.email); await NativeStorage.save(state); renderAccount(); renderHome(); toast(t("imported")); }
+        } finally { setLoading(false); }
     }
 
     const curProj = () => state.projects.find(p => p.id === projId);
@@ -343,11 +449,13 @@
 
     function showScreen(name) {
         view = name;
-        ["homeView", "backupView", "projectView", "workerView"].forEach(id => document.getElementById(id).classList.add("hidden"));
-        document.getElementById(name + "View").classList.remove("hidden");
+        ["homeView", "settingsView", "projectView", "workerView"].forEach(id => document.getElementById(id).classList.add("hidden"));
+        const target = document.getElementById(name + "View");
+        target.classList.remove("hidden");
+        target.style.animation = "none"; target.offsetHeight; target.style.animation = "";
         document.getElementById("backBtn").classList.toggle("hidden", name === "home");
     }
-    function toggleBackupView() { showScreen(view === "backup" ? "home" : "backup"); renderAccount(); }
+    function toggleSettingsView() { showScreen(view === "settings" ? "home" : "settings"); renderAccount(); }
     function goBack() {
         if (view === "worker") { syncWorker(); NativeStorage.save(state); openProject(projId); }
         else if (view === "project") { syncProject(); NativeStorage.save(state); renderHome(); }
@@ -367,7 +475,7 @@
             const hay = `${p.name || ""} ${p.location || ""} ${p.contractor || ""}`.toLowerCase();
             if (q && !hay.includes(q)) return;
             const div = document.createElement("div"); div.className = "project-card"; div.onclick = () => openProject(p.id);
-            div.innerHTML = `<div><strong>${p.name || "مشروع بدون اسم"}</strong>${p.location ? `<div class="badge-loc">📍 ${p.location}</div>` : ""}<div style="font-size:12px;color:#cbd5e1;margin-top:4px;">المقاول: ${p.contractor || "-"} | الباقي: ${total - paidExp}</div></div>
+            div.innerHTML = `<div><strong>${p.name || "-"}</strong>${p.location ? `<div class="badge-loc">📍 ${p.location}</div>` : ""}<div style="font-size:12px;color:#cbd5e1;margin-top:4px;">${p.contractor || "-"} | ${total - paidExp}</div></div>
                 <button class="del-btn" onclick="event.stopPropagation();deleteProject('${p.id}')">🗑️</button>`;
             list.appendChild(div);
         });
@@ -379,10 +487,15 @@
     }
 
     async function createProject() {
-        const p = { id: String(Date.now()), name: "", location: "", contractor: "", scope: "", totalPrice: 0, payments: [], sheets: [{ id: String(Date.now()), shapes: [] }], workers: [] };
-        state.projects.unshift(p); await NativeStorage.save(state); openProject(p.id);
+        setLoading(true, t("loadingCreate"));
+        try {
+            const p = { id: String(Date.now()), name: "", location: "", contractor: "", scope: "", totalPrice: 0, payments: [], sheets: [{ id: String(Date.now()), shapes: [] }], workers: [] };
+            state.projects.unshift(p);
+            await NativeStorage.save(state);
+            openProject(p.id);
+        } finally { setLoading(false); }
     }
-    async function deleteProject(id) { if (!confirm("حذف المشروع؟")) return; state.projects = state.projects.filter(p => p.id !== id); await NativeStorage.save(state); renderHome(); }
+    async function deleteProject(id) { if (!confirm("?")) return; state.projects = state.projects.filter(p => p.id !== id); await NativeStorage.save(state); renderHome(); }
 
     function openProject(id) {
         projId = id; const p = curProj(); if (!p) return renderHome();
@@ -410,20 +523,23 @@
         p.payments.push({ amount: amt, date }); document.getElementById("expAmt").value = ""; await NativeStorage.save(state); renderProjectView();
     }
     async function addWorker() {
-        const p = curProj(); const name = prompt("اسم العامل:"); if (!p || !name) return;
-        const w = { id: String(Date.now()), name, notes: "", tasks: [], payments: [], sheets: [{ id: String(Date.now()), shapes: [] }] };
-        p.workers.push(w); await NativeStorage.save(state); openWorker(w.id);
+        const p = curProj(); const name = prompt(t("wName") + ":"); if (!p || !name) return;
+        setLoading(true, t("loadingCreate"));
+        try {
+            const w = { id: String(Date.now()), name, notes: "", tasks: [], payments: [], sheets: [{ id: String(Date.now()), shapes: [] }] };
+            p.workers.push(w); await NativeStorage.save(state); openWorker(w.id);
+        } finally { setLoading(false); }
     }
     function renderProjectView() {
         const p = curProj(); if (!p) return;
         const paid = (p.payments || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
         document.getElementById("pRem").innerText = (Number(p.totalPrice) || 0) - paid;
         document.getElementById("expList").innerHTML = (p.payments || []).map((x, i) => `<div class="pay-item pay-row"><span><b>${x.amount}</b> (${x.date})</span><button class="del-btn" onclick="delExp(${i})">✖</button></div>`).join("");
-        document.getElementById("workersList").innerHTML = (p.workers || []).map(w => `<div class="worker-card" onclick="openWorker('${w.id}')"><div><strong>👷 ${w.name}</strong><div style="font-size:12px;color:#cbd5e1;">المهام: ${workerTasksSum(w)} | الباقي له: ${workerRem(w)}</div></div><button class="del-btn" onclick="event.stopPropagation();delWorker('${w.id}')">🗑️</button></div>`).join("") || "<small style='color:#94a3b8;'>لا يوجد عمال</small>";
+        document.getElementById("workersList").innerHTML = (p.workers || []).map(w => `<div class="worker-card" onclick="openWorker('${w.id}')"><div><strong>👷 ${w.name}</strong><div style="font-size:12px;color:#cbd5e1;">${workerTasksSum(w)} | ${workerRem(w)}</div></div><button class="del-btn" onclick="event.stopPropagation();delWorker('${w.id}')">🗑️</button></div>`).join("");
         renderSheetGrid("projSheetsGrid", p.sheets, "project");
     }
     async function delExp(i) { curProj().payments.splice(i, 1); await NativeStorage.save(state); renderProjectView(); }
-    async function delWorker(id) { if (!confirm("حذف العامل؟")) return; const p = curProj(); p.workers = p.workers.filter(w => w.id !== id); await NativeStorage.save(state); renderProjectView(); }
+    async function delWorker(id) { if (!confirm("?")) return; const p = curProj(); p.workers = p.workers.filter(w => w.id !== id); await NativeStorage.save(state); renderProjectView(); }
 
     function openWorker(id) {
         workerId = id; const w = curWorker(); if (!w) return;
@@ -447,7 +563,7 @@
         document.getElementById("wRem").innerText = workerRem(w);
         document.getElementById("tasksList").innerHTML = (w.tasks || []).map((t, i) => {
             const pSum = taskPaid(t);
-            return `<div class="task-item"><div class="pay-row"><strong>${t.title}</strong><button class="del-btn" onclick="delTask(${i})">✖</button></div><div style="font-size:12px;color:#cbd5e1;margin:4px 0;">السعر: ${t.price} | المدفوع: ${pSum} | الباقي: ${(Number(t.price)||0)-pSum}</div><div class="row-add"><input type="number" id="tp_${i}" placeholder="دفعة للمهمة"><button class="btn-pill btn-green" onclick="payTask(${i})">+ دفع</button></div></div>`;
+            return `<div class="task-item"><div class="pay-row"><strong>${t.title}</strong><button class="del-btn" onclick="delTask(${i})">✖</button></div><div style="font-size:12px;color:#cbd5e1;margin:4px 0;">${t.price} | ${pSum} | ${(Number(t.price)||0)-pSum}</div><div class="row-add"><input type="number" id="tp_${i}" placeholder="+"><button class="btn-pill btn-green" onclick="payTask(${i})">+</button></div></div>`;
         }).join("");
         document.getElementById("wPayList").innerHTML = (w.payments || []).map((x, i) => `<div class="pay-item pay-row"><span><b>${x.amount}</b> (${x.date})</span><button class="del-btn" onclick="delWPay(${i})">✖</button></div>`).join("");
         renderSheetGrid("workerSheetsGrid", w.sheets, "worker");
@@ -455,7 +571,6 @@
     async function delTask(i) { curWorker().tasks.splice(i, 1); await NativeStorage.save(state); renderWorkerView(); }
     async function delWPay(i) { curWorker().payments.splice(i, 1); await NativeStorage.save(state); renderWorkerView(); }
 
-    // --- الرسم ---
     const canvas = document.getElementById("drawCanvas"), ctx = canvas.getContext("2d");
     let tool = "pen", color = "#000000", shapes = [], active = null, drawing = false, offX = 0, offY = 0, panX = 0, panY = 0;
     const activeSheets = () => drawScope === "project" ? curProj().sheets : curWorker().sheets;
@@ -467,26 +582,26 @@
             const mc = document.createElement("canvas"); mc.width = 90; mc.height = 90;
             const mctx = mc.getContext("2d"); mctx.fillStyle = "#fff"; mctx.fillRect(0,0,90,90);
             mctx.save(); mctx.scale(90/1000, 90/1400); (s.shapes||[]).forEach(sh => drawShape(mctx, sh)); mctx.restore();
-            card.appendChild(mc); card.innerHTML += `<div style="font-size:12px;margin-top:4px;">مخطط ${i+1}</div>`; card.prepend(mc); g.appendChild(card);
+            card.appendChild(mc); card.innerHTML += `<div style="font-size:12px;margin-top:4px;">#${i+1}</div>`; card.prepend(mc); g.appendChild(card);
         });
-        const add = document.createElement("div"); add.className = "sheet-thumb"; add.style.borderStyle = "dashed"; add.innerText = "+ مخطط";
+        const add = document.createElement("div"); add.className = "sheet-thumb"; add.style.borderStyle = "dashed"; add.innerText = "+";
         add.onclick = async () => { sheets.push({ id: String(Date.now()), shapes: [] }); await NativeStorage.save(state); openDraw(scope, sheets.length - 1); };
         g.appendChild(add);
     }
     function openDraw(scope, idx) {
         drawScope = scope; sheetIdx = idx; const s = activeSheets()[idx];
         shapes = JSON.parse(JSON.stringify(s.shapes || []));
-        document.getElementById("sheetTitle").innerText = "مخطط " + (idx + 1);
+        document.getElementById("sheetTitle").innerText = "#" + (idx + 1);
         document.getElementById("drawView").classList.remove("hidden");
         canvas.width = window.innerWidth; canvas.height = window.innerHeight - 110; offX = 10; offY = 10; redraw();
     }
     function closeDraw() { saveDraw(false); document.getElementById("drawView").classList.add("hidden"); if (drawScope === "project") renderProjectView(); else renderWorkerView(); }
     async function addSheet() { saveDraw(false); const arr = activeSheets(); arr.push({ id: String(Date.now()), shapes: [] }); await NativeStorage.save(state); openDraw(drawScope, arr.length - 1); }
-    async function saveDraw(show) { const s = activeSheets()?.[sheetIdx]; if (!s) return; s.shapes = JSON.parse(JSON.stringify(shapes)); await NativeStorage.save(state); if (show) toast("تم حفظ المخطط"); }
+    async function saveDraw(show) { const s = activeSheets()?.[sheetIdx]; if (!s) return; s.shapes = JSON.parse(JSON.stringify(shapes)); await NativeStorage.save(state); if (show) toast(t("saved")); }
     function setTool(t) { tool = t; ["pen","line","arrow","pan"].forEach(k => document.getElementById("t_"+k).classList.toggle("active", k===t)); }
     function setColor(c) { color = c; }
     function undoShape() { shapes.pop(); redraw(); }
-    function clearShapes() { if (confirm("مسح الرسم؟")) { shapes = []; redraw(); } }
+    function clearShapes() { if (confirm("?")) { shapes = []; redraw(); } }
     function pt(e) { const r = canvas.getBoundingClientRect(), t = e.touches?.[0] || e; return { sx: t.clientX - r.left, sy: t.clientY - r.top, x: t.clientX - r.left - offX, y: t.clientY - r.top - offY }; }
     function down(e) { e.preventDefault(); drawing = true; const p = pt(e); if (tool === "pan") { panX = p.sx - offX; panY = p.sy - offY; return; } const w = Number(document.getElementById("penSize").value) || 3; active = tool === "pen" ? { type: "pen", color, w, pts: [{ x: p.x, y: p.y }] } : { type: tool, color, w, x1: p.x, y1: p.y, x2: p.x, y2: p.y }; }
     function move(e) { if (!drawing) return; e.preventDefault(); const p = pt(e); if (tool === "pan") { offX = p.sx - panX; offY = p.sy - panY; redraw(); return; } if (!active) return; if (active.type === "pen") active.pts.push({ x: p.x, y: p.y }); else { active.x2 = p.x; active.y2 = p.y; } redraw(); }
@@ -501,26 +616,33 @@
     }
     function redraw() { ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle = "#1e2028"; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.setTransform(1,0,0,1,offX,offY); ctx.fillStyle = "#fff"; ctx.fillRect(0,0,1000,1400); shapes.forEach(sh => drawShape(ctx, sh)); if (active) drawShape(ctx, active); }
 
-    // --- الفاتورة ---
     function openInvoice() {
         syncProject(); const p = curProj(); if (!p) return;
         const paid = (p.payments || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
         const total = Number(p.totalPrice) || 0;
-        const rows = (p.payments || []).map((x, i) => `<tr><td>${i+1}</td><td>دفعة ${x.date}</td><td>${x.amount}</td></tr>`).join("");
+        const rows = (p.payments || []).map((x, i) => `<tr><td>${i+1}</td><td>${x.date}</td><td>${x.amount}</td></tr>`).join("");
         const wRows = (p.workers || []).map(w => `<tr><td>${w.name}</td><td>${workerTasksSum(w)}</td><td>${workerRem(w)}</td></tr>`).join("");
         document.getElementById("invoiceContent").innerHTML = `
-            <h2 style="margin:0 0 6px;">فاتورة أعمال كهربائية</h2>
-            <div><strong>المشروع:</strong> ${p.name || "-"} | <strong>المكان:</strong> ${p.location || "-"} | <strong>المقاول:</strong> ${p.contractor || "-"}</div>
-            <div><strong>وصف العمل:</strong> ${p.scope || "-"}</div>
-            <table><thead><tr><th>#</th><th>البيان</th><th>المبلغ</th></tr></thead><tbody>${rows || "<tr><td colspan='3'>لا توجد دفعات</td></tr>"}</tbody></table>
-            <div><strong>الإجمالي:</strong> ${total} | <strong>المدفوع:</strong> ${paid} | <strong style="color:#b91c1c;">المتبقي: ${total - paid}</strong></div>
-            <h4 style="margin:12px 0 6px;">العمال</h4>
-            <table><thead><tr><th>العامل</th><th>المهام</th><th>المتبقي له</th></tr></thead><tbody>${wRows || "<tr><td colspan='3'>لا يوجد عمال</td></tr>"}</tbody></table>`;
+            <h2 style="margin:0 0 6px;">Électricité Pro</h2>
+            <div><strong>${t("pName")}:</strong> ${p.name || "-"} | <strong>${t("pLoc")}:</strong> ${p.location || "-"} | <strong>${t("pCont")}:</strong> ${p.contractor || "-"}</div>
+            <div><strong>${t("pScope")}:</strong> ${p.scope || "-"}</div>
+            <table><thead><tr><th>#</th><th>Date</th><th>DA</th></tr></thead><tbody>${rows || "<tr><td colspan='3'>-</td></tr>"}</tbody></table>
+            <div><strong>${t("pTotal")}:</strong> ${total} | <strong>Paid:</strong> ${paid} | <strong style="color:#b91c1c;">${t("pRem")}: ${total - paid}</strong></div>
+            <table><thead><tr><th>${t("wName")}</th><th>${t("wSum")}</th><th>${t("wRem")}</th></tr></thead><tbody>${wRows || "<tr><td colspan='3'>-</td></tr>"}</tbody></table>`;
         document.getElementById("invoiceModal").classList.remove("hidden");
     }
-    function copyInvoice() { navigator.clipboard?.writeText(document.getElementById("invoiceContent").innerText); toast("تم نسخ الفاتورة"); }
+    function copyInvoice() { navigator.clipboard?.writeText(document.getElementById("invoiceContent").innerText); toast(t("saved")); }
 
-    (async function init() { await ensureStoragePermission(); state = await NativeStorage.load(); if (!Array.isArray(state.projects)) state.projects = []; renderHome(); })();
+    (async function init() {
+        setLoading(true, t("loadingLoad"));
+        try {
+            applyLang();
+            await ensureStoragePermission();
+            state = await NativeStorage.load();
+            if (!Array.isArray(state.projects)) state.projects = [];
+            renderHome();
+        } finally { setLoading(false); }
+    })();
 </script>
 </body>
 </html>
